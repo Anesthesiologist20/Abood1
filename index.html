@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- إعدادات iPhone Fullscreen (PWA) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="English Star">
+    
+    <!-- أيقونة التطبيق عند الحفظ على الشاشة الرئيسية -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%234f46e5%22/><text y=%22.95em%22 font-size=%2270%22 x=%2215%22>⭐</text></svg>">
+
+    <title>English Learning Star</title>
+    
+    <!-- المكتبات الخارجية -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        :root {
+            --sat: env(safe-area-inset-top);
+            --sab: env(safe-area-inset-bottom);
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            /* ضبط الارتفاع ليتناسب مع شاشة الآيفون بالكامل */
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+        }
+
+        /* منع التكبير المزعج عند الكتابة */
+        input { font-size: 16px !important; touch-action: manipulation; }
+
+        .game-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 1rem;
+        }
+
+        .tab-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-active {
+            background-color: white !important;
+            color: #4f46e5 !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: scale(1.05);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out 0s 2; }
+
+        .star-glow {
+            color: #fbbf24;
+            fill: #fbbf24;
+            filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.6));
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- الجزء العلوي: التقدم والنجوم -->
+    <div class="px-5 py-3 flex justify-between items-center bg-white/80 backdrop-blur-md border-b border-slate-100 shrink-0">
+        <div class="flex gap-1" id="star-row">
+            <i data-lucide="star" class="w-5 h-5 text-slate-200"></i>
+            <i data-lucide="star" class="w-5 h-5 text-slate-200"></i>
+            <i data-lucide="star" class="w-5 h-5 text-slate-200"></i>
+            <i data-lucide="star" class="w-5 h-5 text-slate-200"></i>
+            <i data-lucide="star" class="w-5 h-5 text-slate-200"></i>
+        </div>
+        <div class="font-black text-indigo-600" id="total-score">0 pts</div>
+    </div>
+
+    <!-- شريط التنقل (5 أزرار) -->
+    <div class="p-2 bg-slate-100 shrink-0 overflow-x-auto no-scrollbar border-b border-slate-200">
+        <div class="flex gap-1.5 min-w-max">
+            <button onclick="switchTab('matching')" id="tab-matching" class="tab-btn tab-active px-4 py-2 rounded-xl font-bold text-[11px] flex items-center gap-1.5 bg-transparent text-slate-500">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i> توصيل
+            </button>
+            <button onclick="switchTab('spelling')" id="tab-spelling" class="tab-btn px-4 py-2 rounded-xl font-bold text-[11px] flex items-center gap-1.5 bg-transparent text-slate-500">
+                <i data-lucide="type" class="w-4 h-4"></i> هجاء
+            </button>
+            <button onclick="switchTab('listening')" id="tab-listening" class="tab-btn px-4 py-2 rounded-xl font-bold text-[11px] flex items-center gap-1.5 bg-transparent text-slate-500">
+                <i data-lucide="headphones" class="w-4 h-4"></i> استماع
+            </button>
+            <button onclick="switchTab('days')" id="tab-days" class="tab-btn px-4 py-2 rounded-xl font-bold text-[11px] flex items-center gap-1.5 bg-transparent text-slate-500">
+                <i data-lucide="calendar" class="w-4 h-4"></i> الأيام
+            </button>
+            <button onclick="switchTab('daySpelling')" id="tab-daySpelling" class="tab-btn px-4 py-2 rounded-xl font-bold text-[11px] flex items-center gap-1.5 bg-transparent text-slate-500">
+                <i data-lucide="edit-3" class="w-4 h-4"></i> هجاء الأيام
+            </button>
+        </div>
+    </div>
+
+    <!-- منطقة اللعب -->
+    <main class="game-content" id="game-view">
+        <!-- يتم ملء المحتوى بالبرمجة -->
+    </main>
+
+    <!-- شاشة النجاح -->
+    <div id="win-overlay" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md flex items-center justify-center z-50 p-6">
+        <div class="bg-white rounded-[3rem] p-10 w-full max-w-xs text-center shadow-2xl animate-in zoom-in duration-300">
+            <div class="text-7xl mb-4">✨</div>
+            <h2 class="text-3xl font-black text-slate-800 mb-2">رائع!</h2>
+            <p class="text-slate-500 mb-8">لقد أنجزت المهمة بنجاح.</p>
+            <button onclick="closeWin()" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg active:scale-95 transition-transform">التالي</button>
+        </div>
+    </div>
+
+    <script>
+        // داتا المشروع
+        const toys = [
+            { id: 1, word: 'Bicycle', icon: '🚲', missing: [1, 3] },
+            { id: 2, word: 'Computer', icon: '🎮', missing: [1, 4] },
+            { id: 3, word: 'Doll house', icon: '🏠', missing: [0, 6] },
+            { id: 4, word: 'Football', icon: '⚽', missing: [1, 2] },
+            { id: 5, word: 'Shirt', icon: '👔', missing: [2] },
+            { id: 6, word: 'Skirt', icon: '👗', missing: [1] },
+            { id: 7, word: 'Coloring', icon: '🎨', missing: [1, 4] },
+            { id: 8, word: 'Stickers', icon: '✨', missing: [3] },
+            { id: 9, word: 'T-shirt', icon: '👕', missing: [5] },
+            { id: 10, word: 'Trousers', icon: '👖', missing: [2, 3] },
+            { id: 11, word: 'Puppet', icon: '🦁', missing: [2] },
+            { id: 12, word: 'Cell phone', icon: '📱', missing: [8] },
+            { id: 13, word: 'Toy truck', icon: '🚛', missing: [6] },
+            { id: 14, word: 'Puzzle', icon: '🧩', missing: [2] }
+        ];
+
+        const days = [
+            { id: 101, en: 'Sunday', ar: 'الأحد', missing: [1, 4] },
+            { id: 102, en: 'Monday', ar: 'الاثنين', missing: [1, 3] },
+            { id: 103, en: 'Tuesday', ar: 'الثلاثاء', missing: [2, 4] },
+            { id: 104, en: 'Wednesday', ar: 'الأربعاء', missing: [1, 3, 5] },
+            { id: 105, en: 'Thursday', ar: 'الخميس', missing: [2, 5] },
+            { id: 106, en: 'Friday', ar: 'الجمعة', missing: [2, 3] },
+            { id: 107, en: 'Saturday', ar: 'السبت', missing: [1, 3] }
+        ];
+
+        let state = {
+            tab: 'matching',
+            score: 0,
+            stars: 0,
+            currentIdx: 0,
+            selectedA: null,
+            selectedB: null,
+            matches: []
+        };
+
+        // --- محرك الصوت (iOS Compatible) ---
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 0.8;
+            window.speechSynthesis.speak(u);
+        }
+
+        // --- إدارة الواجهة ---
+        function switchTab(t) {
+            state.tab = t;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+            document.getElementById(`tab-${t}`).classList.add('tab-active');
+            state.currentIdx = 0;
+            state.matches = [];
+            state.selectedA = null;
+            state.selectedB = null;
+            renderGame();
+        }
+
+        function renderGame() {
+            const view = document.getElementById('game-view');
+            view.innerHTML = '';
+
+            if (state.tab === 'matching' || state.tab === 'days') {
+                renderMatching(view);
+            } else if (state.tab === 'spelling' || state.tab === 'daySpelling') {
+                renderSpelling(view);
+            } else if (state.tab === 'listening') {
+                renderListening(view);
+            }
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('total-score').innerText = `${state.score} pts`;
+            const stars = document.querySelectorAll('#star-row i');
+            stars.forEach((s, i) => {
+                if (i < state.stars) s.classList.add('star-glow');
+                else s.classList.remove('star-glow');
+            });
+            lucide.createIcons();
+        }
+
+        // --- ألعاب التوصيل ---
+        function renderMatching(container) {
+            const list = state.tab === 'matching' ? toys : days;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-2 gap-3';
+            
+            const colA = document.createElement('div');
+            colA.className = 'flex flex-col gap-3';
+            [...list].sort(() => Math.random() - 0.5).forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `a-${item.id}`;
+                btn.className = 'p-4 rounded-2xl border-2 border-white bg-white font-bold shadow-sm flex justify-between items-center transition-all active:scale-95';
+                const txt = state.tab === 'matching' ? item.word : item.en;
+                btn.innerHTML = `<span dir="ltr" class="text-xs">${txt}</span> <i data-lucide="volume-2" class="w-4 h-4 text-indigo-300"></i>`;
+                btn.onclick = () => { speak(txt); handleMatchingClick(item, 'a'); };
+                colA.appendChild(btn);
+            });
+
+            const colB = document.createElement('div');
+            colB.className = 'flex flex-col gap-3';
+            [...list].sort(() => Math.random() - 0.5).forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `b-${item.id}`;
+                btn.className = 'p-4 rounded-2xl border-2 border-white bg-white font-bold shadow-sm h-[58px] flex items-center justify-center transition-all active:scale-95';
+                btn.innerText = state.tab === 'matching' ? item.icon : item.ar;
+                btn.onclick = () => handleMatchingClick(item, 'b');
+                colB.appendChild(btn);
+            });
+
+            grid.appendChild(colA); grid.appendChild(colB);
+            container.appendChild(grid);
+        }
+
+        function handleMatchingClick(item, side) {
+            if (state.matches.includes(item.id)) return;
+            const prefix = side === 'a' ? 'a-' : 'b-';
+            
+            if (side === 'a') {
+                if (state.selectedA) document.getElementById(`a-${state.selectedA.id}`).classList.remove('border-indigo-500', 'bg-indigo-50');
+                state.selectedA = item;
+            } else {
+                if (state.selectedB) document.getElementById(`b-${state.selectedB.id}`).classList.remove('border-indigo-500', 'bg-indigo-50');
+                state.selectedB = item;
+            }
+            document.getElementById(`${prefix}${item.id}`).classList.add('border-indigo-500', 'bg-indigo-50');
+
+            if (state.selectedA && state.selectedB) {
+                const btnA = document.getElementById(`a-${state.selectedA.id}`);
+                const btnB = document.getElementById(`b-${state.selectedB.id}`);
+                
+                if (state.selectedA.id === state.selectedB.id) {
+                    state.matches.push(state.selectedA.id);
+                    state.score += 10;
+                    [btnA, btnB].forEach(el => {
+                        el.classList.replace('border-indigo-500', 'border-green-500');
+                        el.classList.replace('bg-indigo-50', 'bg-green-50');
+                        el.classList.add('opacity-30');
+                    });
+                    state.selectedA = null; state.selectedB = null;
+                    const total = state.tab === 'matching' ? toys.length : days.length;
+                    if (state.matches.length === total) finishLevel();
+                } else {
+                    [btnA, btnB].forEach(el => el.classList.add('animate-shake', 'border-red-500'));
+                    setTimeout(() => {
+                        [btnA, btnB].forEach(el => el.classList.remove('animate-shake', 'border-red-500', 'border-indigo-500', 'bg-indigo-50'));
+                        state.selectedA = null; state.selectedB = null;
+                    }, 500);
+                }
+                updateStats();
+            }
+        }
+
+        // --- ألعاب الهجاء ---
+        function renderSpelling(container) {
+            const list = state.tab === 'spelling' ? toys : days;
+            const item = list[state.currentIdx];
+            const word = state.tab === 'spelling' ? item.word : item.en;
+            
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-[2.5rem] p-8 shadow-md border-b-4 border-slate-200 text-center';
+            card.innerHTML = `
+                <div class="text-[10px] font-bold text-slate-400 mb-4">${state.currentIdx + 1} / ${list.length}</div>
+                <div class="${state.tab === 'spelling' ? 'text-8xl' : 'text-4xl font-black text-indigo-600'} mb-6">${state.tab === 'spelling' ? item.icon : item.ar}</div>
+                <div class="flex justify-center gap-1.5 mb-8" dir="ltr">
+                    ${word.split('').map((c, i) => 
+                        item.missing.includes(i) ? 
+                        `<input type="text" maxlength="1" class="spell-box w-10 h-14 text-center text-xl font-black border-2 border-slate-200 rounded-xl outline-none focus:border-indigo-500" data-idx="${i}">` : 
+                        `<div class="w-10 h-14 flex items-center justify-center text-xl font-black text-slate-300 border-b-2 border-slate-100">${c}</div>`
+                    ).join('')}
+                </div>
+                <div class="flex flex-col gap-3">
+                    <button onclick="speak('${word}')" class="bg-indigo-50 text-indigo-600 p-4 rounded-2xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-all">
+                        <i data-lucide="volume-2"></i> استمع
+                    </button>
+                    <button onclick="checkSpelling('${word}')" class="bg-slate-800 text-white p-4 rounded-2xl font-bold shadow-lg active:scale-95 transition-all">تحقق من الإجابة</button>
+                </div>
+            `;
+            container.appendChild(card);
+            lucide.createIcons();
+        }
+
+        function checkSpelling(word) {
+            const ins = document.querySelectorAll('.spell-box');
+            let ok = true;
+            ins.forEach(el => {
+                if (el.value.toLowerCase() !== word[parseInt(el.dataset.idx)].toLowerCase()) {
+                    ok = false; el.classList.add('border-red-500', 'animate-shake');
+                    setTimeout(() => el.classList.remove('animate-shake'), 400);
+                } else { el.classList.add('border-green-500', 'bg-green-50'); }
+            });
+            if (ok) {
+                state.score += 20; speak(word);
+                setTimeout(() => {
+                    const list = state.tab === 'spelling' ? toys : days;
+                    if (state.currentIdx < list.length - 1) { state.currentIdx++; renderGame(); }
+                    else finishLevel();
+                }, 1000);
+            }
+        }
+
+        // --- لعبة الاستماع ---
+        function renderListening(container) {
+            const item = toys[state.currentIdx];
+            const choices = [item, ...toys.filter(t => t.id !== item.id).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
+
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-[2.5rem] p-8 shadow-md text-center';
+            card.innerHTML = `
+                <div class="text-[10px] font-bold text-slate-400 mb-6">${state.currentIdx + 1} / ${toys.length}</div>
+                <button onclick="speak('${item.word}')" class="w-24 h-24 bg-indigo-600 text-white rounded-full flex items-center justify-center mx-auto mb-10 shadow-xl active:scale-90 transition-all">
+                    <i data-lucide="volume-2" class="w-12 h-12"></i>
+                </button>
+                <div class="grid grid-cols-2 gap-4">
+                    ${choices.map(c => `
+                        <button onclick="checkListen(${c.id}, ${item.id})" id="l-${c.id}" class="h-28 bg-slate-50 border-2 border-slate-100 rounded-3xl text-5xl flex items-center justify-center active:scale-95 transition-all">
+                            ${c.icon}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            container.appendChild(card);
+            lucide.createIcons();
+            setTimeout(() => speak(item.word), 500);
+        }
+
+        function checkListen(cid, aid) {
+            const btn = document.getElementById(`l-${cid}`);
+            if (cid === aid) {
+                btn.classList.add('bg-green-50', 'border-green-500');
+                state.score += 15; speak("Correct");
+                setTimeout(() => {
+                    if (state.currentIdx < toys.length - 1) { state.currentIdx++; renderGame(); }
+                    else finishLevel();
+                }, 800);
+            } else {
+                btn.classList.add('bg-red-50', 'border-red-500', 'animate-shake');
+                setTimeout(() => btn.classList.remove('animate-shake'), 400);
+            }
+        }
+
+        function finishLevel() {
+            state.stars = Math.min(5, state.stars + 1);
+            document.getElementById('win-overlay').classList.remove('hidden');
+            speak("Excellent job!");
+        }
+
+        function closeWin() {
+            document.getElementById('win-overlay').classList.add('hidden');
+            state.currentIdx = 0;
+            state.matches = [];
+            renderGame();
+        }
+
+        function resetCurrentGame() { closeWin(); }
+
+        // البدء عند التحميل
+        window.onload = () => {
+            switchTab('matching');
+        };
+    </script>
+</body>
+</html>
+
